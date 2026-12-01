@@ -51,14 +51,26 @@ import com.zookitec.layout.ComponentEF;
 import com.zookitec.layout.ExplicitConstraints;
 import com.zookitec.layout.ExplicitLayout;
 import com.zookitec.layout.MathEF;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Graphics;
 import java.awt.GridLayout;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.HexFormat;
 import java.util.prefs.Preferences;
 
 /**
@@ -67,9 +79,14 @@ import java.util.prefs.Preferences;
 @SuppressWarnings({"AssignmentToStaticFieldFromInstanceMethod"})
 public class PokerStartMenu extends StartMenu
 {
-    //private static final Logger logger = LogManager.getLogger(PokerStartMenu.class);
+    private static final Logger logger = LogManager.getLogger(PokerStartMenu.class);
+
+    private static final String STATIC_MESSAGE_URL = "https://static.ddpoker.com/message.html";
+    private static final String STATIC_MESSAGE_HASH_KEY = "static.message.hash";
+    private static final String STATIC_MESSAGE_NO_SHOW_KEY = "motd";
 
     private static boolean messageCheck = true;
+    private static boolean staticMessageCheck = true;
     private static boolean firstTimeMusic = true;
 
     private PlayerProfile profile_ = null;
@@ -254,6 +271,13 @@ public class PokerStartMenu extends StartMenu
             firstTimeMusic = false;
         }
 
+        // Show the message posted at static.ddpoker.com, if it changed since last shown
+        if (staticMessageCheck && isStartMenu())
+        {
+            staticMessageCheck = false;
+            checkStaticMessage();
+        }
+
         // Only do server code if enabled
         boolean enabled = PokerUtils.isOptionOn(EngineConstants.OPTION_ONLINE_ENABLED);
 
@@ -288,6 +312,96 @@ public class PokerStartMenu extends StartMenu
         if (isStartMenu() && PokerUtils.isOptionOn(PokerConstants.OPTION_AUTO_CHECK_UPDATE))
         {
             UpdateCheck.checkAtStartup(context_, () -> context_.getCurrentUIPhase() == this);
+        }
+    }
+
+    /**
+     * Fetch {@link #STATIC_MESSAGE_URL} off the EDT and display it unless the user chose
+     * "do not show".  A changed message (compared by hash) clears that choice.  Failures and
+     * empty content are silent.
+     */
+    private void checkStaticMessage()
+    {
+        new SwingWorker<String, Void>()
+        {
+            @Override
+            protected String doInBackground()
+            {
+                return fetchStaticMessage();
+            }
+
+            @Override
+            protected void done()
+            {
+                String message;
+                try
+                {
+                    message = get();
+                }
+                catch (Exception e)
+                {
+                    return;
+                }
+                if (message == null || message.isBlank()) return;
+
+                // don't interrupt a user who moved on; message will be shown next launch
+                if (context_.getCurrentUIPhase() != PokerStartMenu.this) return;
+
+                // new message - forget any earlier "do not show" so this one is displayed
+                EnginePrefs prefs = engine_.getPrefsNode();
+                String hash = hash(message);
+                if (!hash.equals(prefs.getString(STATIC_MESSAGE_HASH_KEY, null)))
+                {
+                    prefs.put(STATIC_MESSAGE_HASH_KEY, hash);
+                    Prefs.getUserPrefs(EnginePrefs.NODE_DIALOG_PHASE).remove(STATIC_MESSAGE_NO_SHOW_KEY);
+                }
+
+                // shown every launch until user checks "do not show" (dialog checks the key itself)
+                EngineUtils.displayInformationDialog(context_, message, "msg.windowtitle.motd", STATIC_MESSAGE_NO_SHOW_KEY);
+            }
+        }.execute();
+    }
+
+    /**
+     * @return contents of {@link #STATIC_MESSAGE_URL}, or null on any failure
+     */
+    private static String fetchStaticMessage()
+    {
+        try (HttpClient client = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(5))
+                .build())
+        {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(STATIC_MESSAGE_URL))
+                    .header("User-Agent", "DD Poker/" + PokerConstants.VERSION)
+                    .timeout(Duration.ofSeconds(10))
+                    .build();
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) return null;
+            return response.body().trim();
+        }
+        catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        catch (Exception e)
+        {
+            logger.debug("static message check failed: {}", e.toString());
+            return null;
+        }
+    }
+
+    private static String hash(String s)
+    {
+        try
+        {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        }
+        catch (NoSuchAlgorithmException e)
+        {
+            throw new IllegalStateException(e); // SHA-256 is required of every JVM
         }
     }
 
