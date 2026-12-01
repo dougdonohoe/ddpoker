@@ -52,11 +52,11 @@ no longer run a server, but you can run your own using the code in this repo.
 ## Installers
 
 <!-- installers:begin (updated by tools/bin/buildall.pl -github) -->
-Download the latest release, **3.1.11**:
+Download the latest release, **3.1.12**:
 
-- **Mac**: [ddpoker_mac_3_1_11.dmg](https://github.com/dougdonohoe/ddpoker/releases/download/3.1.11/ddpoker_mac_3_1_11.dmg)
-- **Windows**: [ddpoker_windows_3_1_11.exe](https://github.com/dougdonohoe/ddpoker/releases/download/3.1.11/ddpoker_windows_3_1_11.exe)
-- **Linux**: [ddpoker_linux_3_1_11.sh](https://github.com/dougdonohoe/ddpoker/releases/download/3.1.11/ddpoker_linux_3_1_11.sh)
+- **Mac**: [ddpoker_mac_3_1_12.dmg](https://github.com/dougdonohoe/ddpoker/releases/download/3.1.12/ddpoker_mac_3_1_12.dmg)
+- **Windows**: [ddpoker_windows_3_1_12.exe](https://github.com/dougdonohoe/ddpoker/releases/download/3.1.12/ddpoker_windows_3_1_12.exe)
+- **Linux**: [ddpoker_linux_3_1_12.sh](https://github.com/dougdonohoe/ddpoker/releases/download/3.1.12/ddpoker_linux_3_1_12.sh)
 <!-- installers:end -->
 
 See [Releases](https://github.com/dougdonohoe/ddpoker/releases) for release notes and older versions.
