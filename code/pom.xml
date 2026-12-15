@@ -70,13 +70,13 @@
     <log4j2.version>2.26.1</log4j2.version>
     <slf4j.version>2.0.20</slf4j.version>
     <servlet.api.version>6.1.0</servlet.api.version>
-    <tomcat.version>11.0.29</tomcat.version>
+    <tomcat.version>11.0.30</tomcat.version>
     <spring.version>7.0.10</spring.version>
     <hibernate.version>7.4.15.Final</hibernate.version>
     <hsqldb.version>2.7.4</hsqldb.version>
     <jetty.version>12.1.16</jetty.version>
     <junit.version>6.1.3</junit.version>
-    <wicket.version>11.0.0</wicket.version>
+    <wicket.version>11.1.0</wicket.version>
     <wicket.jquery.ui.version>10.0.0-M1</wicket.jquery.ui.version>
     <dependency.classpath.outputFile>target/classpath.txt</dependency.classpath.outputFile>
   </properties>
@@ -141,7 +141,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.6.1</version>
+        <version>3.7.0</version>
         <configuration>
           <systemPropertyVariables>
             <!-- Keep a test run out of the developer's real home directory.  Everything
