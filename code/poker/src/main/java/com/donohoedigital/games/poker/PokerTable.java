@@ -575,6 +575,9 @@ public class PokerTable implements ObjectID
         if (nButton_ == nSeat && getNumOccupiedSeats() > 0)
         {
             moveButton();
+
+            // that was the move for the next hand, so newHand() shouldn't move it again
+            setSkipNextButtonMove(true);
         }
 
         p.setTable(null, NO_SEAT);
@@ -1458,7 +1461,8 @@ public class PokerTable implements ObjectID
 
     /**
      * Set to skip next button move - used when manually
-     * moving the button at the end of a hand
+     * moving the button at the end of a hand, and when the
+     * button moves because its player was removed
      */
     public void setSkipNextButtonMove(boolean b)
     {
@@ -1479,8 +1483,10 @@ public class PokerTable implements ObjectID
             {
                 moveButton();
             }
-            bSkipNextButtonMove_ = false;
         }
+
+        // always clear, even on 1st hand, so a skip never carries over to a later hand
+        bSkipNextButtonMove_ = false;
         
         // increment hand num
         nHandNum_++;
